@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Riqueza — Resultados</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #f0c040;
+    --accent2: #e05a5a;
+    --accent3: #5aafe0;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --green: #4ade80;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240,192,64,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,192,64,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .header-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+
+  /* Round selector */
+  .round-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .round-tab {
+    padding: 10px 28px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .round-tab.active {
+    background: var(--accent);
+    color: #0a0a0f;
+    border-color: var(--accent);
+  }
+
+  .round-tab:not(.active):hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+
+  .card-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* Input area */
+  .input-section { margin-bottom: 24px; }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 140px auto;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  input[type="text"], input[type="number"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus { outline: none; border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+
+  .btn {
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    transition: all 0.15s;
+    padding: 10px 16px;
+    white-space: nowrap;
+  }
+
+  .btn-add {
+    background: var(--accent);
+    color: #0a0a0f;
+  }
+  .btn-add:hover { background: #f8d060; transform: translateY(-1px); }
+
+  .btn-danger {
+    background: transparent;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .btn-danger:hover { background: var(--accent2); color: white; }
+
+  .btn-clear {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 100%;
+    margin-top: 8px;
+  }
+  .btn-clear:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Student list */
+  .student-list {
+    max-height: 320px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .student-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .student-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .student-amount {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 12px;
+    min-width: 70px;
+    text-align: right;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+  }
+
+  /* Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 16px;
+    border-left: 3px solid var(--border);
+  }
+
+  .stat-box.max { border-left-color: var(--green); }
+  .stat-box.min { border-left-color: var(--accent2); }
+  .stat-box.avg { border-left-color: var(--accent); }
+  .stat-box.std { border-left-color: var(--accent3); }
+
+  .stat-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-box.max .stat-value { color: var(--green); }
+  .stat-box.min .stat-value { color: var(--accent2); }
+  .stat-box.avg .stat-value { color: var(--accent); }
+  .stat-box.std .stat-value { color: var(--accent3); }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Total dinero */
+  .total-banner {
+    background: linear-gradient(135deg, var(--surface2), var(--surface));
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .total-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .total-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .total-note {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Chart */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .chart-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .chart-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+
+  canvas { border-radius: 4px; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    margin-top: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  /* Count badge */
+  .count-badge {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-tag">CBUPC-1083 · Juegos, Redes y Complejidad · 2026-10</div>
+    <h1>Juego de<br><span>Riqueza</span></h1>
+    <div class="subtitle">// Panel de resultados · porcentaje fijo de apuesta 30%</div>
+  </header>
+
+  <!-- Round tabs -->
+  <div class="round-tabs">
+    <button class="round-tab active" onclick="switchRound(1)">Ronda 1</button>
+    <button class="round-tab" onclick="switchRound(2)">Ronda 2</button>
+  </div>
+
+  <!-- Total banner -->
+  <div class="total-banner">
+    <div>
+      <div class="total-label">Dinero total en juego</div>
+      <div class="total-value" id="totalDinero">—</div>
+    </div>
+    <div class="total-note" id="totalNote">Ingresa estudiantes<br>para calcular</div>
+  </div>
+
+  <!-- Main layout -->
+  <div class="layout">
+
+    <!-- Left: Input + student list -->
+    <div>
+      <div class="card input-section">
+        <div class="card-label">Agregar estudiante</div>
+        <div class="input-row">
+          <input type="text" id="inputNombre" placeholder="Nombre del estudiante" onkeydown="handleKey(event)">
+          <input type="number" id="inputDinero" placeholder="Dinero final" min="0" onkeydown="handleKey(event)">
+          <button class="btn btn-add" onclick="addStudent()">+ Agregar</button>
+        </div>
+        <button class="btn btn-clear" onclick="clearAll()">✕ Limpiar todo</button>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <span class="section-title">Estudiantes</span>
+          <span class="count-badge" id="studentCount">0 registrados</span>
+        </div>
+        <div class="student-list" id="studentList">
+          <div class="empty-state">Sin estudiantes aún.<br>Agrega el primero arriba ↑</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Stats -->
+    <div>
+      <div class="card">
+        <div class="card-label" style="margin-bottom:16px;">Estadísticas — <span id="statsRoundLabel">Ronda 1</span></div>
+        <div class="stats-grid">
+          <div class="stat-box max">
+            <div class="stat-value" id="statMax">—</div>
+            <div class="stat-label">Máximo</div>
+          </div>
+          <div class="stat-box min">
+            <div class="stat-value" id="statMin">—</div>
+            <div class="stat-label">Mínimo</div>
+          </div>
+          <div class="stat-box avg">
+            <div class="stat-value" id="statAvg">—</div>
+            <div class="stat-label">Promedio</div>
+          </div>
+          <div class="stat-box std">
+            <div class="stat-value" id="statStd">—</div>
+            <div class="stat-label">Desv. estándar</div>
+          </div>
+        </div>
+
+        <!-- Names max/min -->
+        <div style="margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div style="background: var(--surface2); border-radius: 6px; padding: 12px;">
+            <div style="font-family: 'Space Mono', monospace; font-size: 9px; color: var(--green); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;">Ganador</div>
+            <div style="font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text);" id="nameMax">—</div>
+          </div>
+          <div style="background: var(--surface2); border-radius: 6px; padding: 12px;">
+            <div style="font-family: 'Space Mono', monospace; font-size: 9px; color: var(--accent2); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;">Mínimo</div>
+            <div style="font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text);" id="nameMin">—</div>
+          </div>
+        </div>
+
+        <!-- Mediana -->
+        <div style="margin-top: 10px; background: var(--surface2); border-radius: 6px; padding: 14px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase;">Mediana</div>
+          <div style="font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 700; color: var(--text);" id="statMedian">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histogram -->
+  <div class="chart-card">
+    <div class="chart-title">Histograma de resultados</div>
+    <div class="chart-sub">// Distribución del dinero final · sin nombres de estudiantes</div>
+    <canvas id="histogramChart" height="90"></canvas>
+    <div id="histEmpty" style="text-align:center; padding: 60px; font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted);">
+      Agrega al menos 2 estudiantes para ver el histograma
+    </div>
+  </div>
+
+  <footer>
+    JUEGOS, REDES Y COMPLEJIDAD · CBUPC-1083 · 2026-10 · Porcentaje fijo de apuesta: 30%
+  </footer>
+</div>
+
+<script>
+  // State: data per round
+  const data = { 1: [], 2: [] };
+  let currentRound = 1;
+  let histChart = null;
+
+  function switchRound(n) {
+    currentRound = n;
+    document.querySelectorAll('.round-tab').forEach((t, i) => {
+      t.classList.toggle('active', i + 1 === n);
+    });
+    document.getElementById('statsRoundLabel').textContent = `Ronda ${n}`;
+    render();
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter') addStudent();
+  }
+
+  function addStudent() {
+    const name = document.getElementById('inputNombre').value.trim();
+    const amount = parseFloat(document.getElementById('inputDinero').value);
+    if (!name || isNaN(amount) || amount < 0) {
+      document.getElementById('inputNombre').style.borderColor = '#e05a5a';
+      setTimeout(() => document.getElementById('inputNombre').style.borderColor = '', 1000);
+      return;
+    }
+    data[currentRound].push({ name, amount });
+    document.getElementById('inputNombre').value = '';
+    document.getElementById('inputDinero').value = '';
+    document.getElementById('inputNombre').focus();
+    render();
+  }
+
+  function removeStudent(idx) {
+    data[currentRound].splice(idx, 1);
+    render();
+  }
+
+  function clearAll() {
+    if (data[currentRound].length === 0) return;
+    if (confirm(`¿Limpiar todos los estudiantes de la Ronda ${currentRound}?`)) {
+      data[currentRound] = [];
+      render();
+    }
+  }
+
+  function render() {
+    const students = data[currentRound];
+    const n = students.length;
+
+    // Student count
+    document.getElementById('studentCount').textContent = `${n} registrado${n !== 1 ? 's' : ''}`;
+
+    // Total dinero
+    if (n > 0) {
+      const total = n * 100;
+      document.getElementById('totalDinero').textContent = total.toLocaleString('es-CO');
+      document.getElementById('totalNote').innerHTML = `${n} estudiantes × 100 unidades`;
+    } else {
+      document.getElementById('totalDinero').textContent = '—';
+      document.getElementById('totalNote').innerHTML = 'Ingresa estudiantes<br>para calcular';
+    }
+
+    // Student list
+    const list = document.getElementById('studentList');
+    if (n === 0) {
+      list.innerHTML = '<div class="empty-state">Sin estudiantes aún.<br>Agrega el primero arriba ↑</div>';
+    } else {
+      const sorted = [...students].sort((a, b) => b.amount - a.amount);
+      list.innerHTML = sorted.map((s, i) => {
+        const origIdx = students.indexOf(s);
+        return `
+          <div class="student-item">
+            <span class="student-name">${s.name}</span>
+            <span class="student-amount">${s.amount.toLocaleString('es-CO')}</span>
+            <button class="btn btn-danger" onclick="removeStudent(${students.findIndex(x => x === s)})">✕</button>
+          </div>`;
+      }).join('');
+    }
+
+    // Stats
+    if (n > 0) {
+      const amounts = students.map(s => s.amount);
+      const max = Math.max(...amounts);
+      const min = Math.min(...amounts);
+      const avg = amounts.reduce((a, b) => a + b, 0) / n;
+      const std = Math.sqrt(amounts.map(x => (x - avg) ** 2).reduce((a, b) => a + b, 0) / n);
+      const sorted2 = [...amounts].sort((a, b) => a - b);
+      const median = n % 2 === 0 ? (sorted2[n/2-1] + sorted2[n/2]) / 2 : sorted2[Math.floor(n/2)];
+
+      document.getElementById('statMax').textContent = max.toLocaleString('es-CO');
+      document.getElementById('statMin').textContent = min.toLocaleString('es-CO');
+      document.getElementById('statAvg').textContent = avg.toLocaleString('es-CO', {maximumFractionDigits: 1});
+      document.getElementById('statStd').textContent = std.toLocaleString('es-CO', {maximumFractionDigits: 1});
+      document.getElementById('statMedian').textContent = median.toLocaleString('es-CO', {maximumFractionDigits: 1});
+
+      const maxStudent = students.find(s => s.amount === max);
+      const minStudent = students.find(s => s.amount === min);
+      document.getElementById('nameMax').textContent = maxStudent.name;
+      document.getElementById('nameMin').textContent = minStudent.name;
+    } else {
+      ['statMax','statMin','statAvg','statStd','statMedian','nameMax','nameMin'].forEach(id => {
+        document.getElementById(id).textContent = '—';
+      });
+    }
+
+    // Histogram
+    renderHistogram(students);
+  }
+
+  function renderHistogram(students) {
+    const canvas = document.getElementById('histogramChart');
+    const empty = document.getElementById('histEmpty');
+
+    if (students.length < 2) {
+      canvas.style.display = 'none';
+      empty.style.display = 'block';
+      if (histChart) { histChart.destroy(); histChart = null; }
+      return;
+    }
+
+    canvas.style.display = 'block';
+    empty.style.display = 'none';
+
+    const amounts = students.map(s => s.amount);
+    const min = Math.min(...amounts);
+    const max = Math.max(...amounts);
+
+    // Smart bin count
+    const binCount = Math.max(5, Math.min(12, Math.ceil(Math.sqrt(amounts.length))));
+    const binSize = (max - min) / binCount || 1;
+
+    const bins = Array(binCount).fill(0);
+    const labels = [];
+    for (let i = 0; i < binCount; i++) {
+      const lo = min + i * binSize;
+      const hi = lo + binSize;
+      labels.push(`${Math.round(lo)}–${Math.round(hi)}`);
+      amounts.forEach(a => {
+        if (a >= lo && (i === binCount - 1 ? a <= hi : a < hi)) bins[i]++;
+      });
+    }
+
+    if (histChart) histChart.destroy();
+
+    const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
+
+    histChart = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Cantidad de estudiantes',
+          data: bins,
+          backgroundColor: bins.map((_, i) => {
+            const midVal = min + (i + 0.5) * binSize;
+            if (midVal >= avg) return 'rgba(240, 192, 64, 0.75)';
+            return 'rgba(90, 175, 224, 0.6)';
+          }),
+          borderColor: bins.map((_, i) => {
+            const midVal = min + (i + 0.5) * binSize;
+            return midVal >= avg ? '#f0c040' : '#5aafe0';
+          }),
+          borderWidth: 1,
+          borderRadius: 3,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1c1c28',
+            borderColor: '#2a2a3d',
+            borderWidth: 1,
+            titleColor: '#f0c040',
+            bodyColor: '#e8e8f0',
+            titleFont: { family: 'Space Mono', size: 11 },
+            bodyFont: { family: 'Space Mono', size: 12 },
+            callbacks: {
+              title: ctx => `Rango: ${ctx[0].label}`,
+              label: ctx => `${ctx.raw} estudiante${ctx.raw !== 1 ? 's' : ''}`
+            }
+          },
+          annotation: {}
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: '#6b6b8a',
+              font: { family: 'Space Mono', size: 10 },
+              maxRotation: 35,
+            },
+            grid: { color: 'rgba(42,42,61,0.8)' },
+            border: { color: '#2a2a3d' }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: {
+              color: '#6b6b8a',
+              font: { family: 'Space Mono', size: 10 },
+              stepSize: 1,
+              precision: 0
+            },
+            grid: { color: 'rgba(42,42,61,0.5)' },
+            border: { color: '#2a2a3d' }
+          }
+        }
+      }
+    });
+  }
+
+  // Init
+  render();
+</script>
+</body>
+</html>
